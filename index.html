@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Human-Elephant Conflict Alert System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="loginOverlay" class="login-overlay hidden">
+    <div class="login-card">
+      <button id="closeLoginBtn" class="close-login-btn" type="button" aria-label="Close login modal">x</button>
+      <h2>Welcome to HEC Alert</h2>
+      <p>Sign in to access the Human-Elephant Conflict monitoring portal.</p>
+      <form id="loginForm" class="login-form">
+        <label for="usernameInput">Username</label>
+        <input id="usernameInput" type="text" placeholder="admin or operator" required />
+        <label for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" placeholder="Enter password" required />
+        <button type="submit">Login</button>
+        <small class="demo-credentials">Demo: admin/admin123 or operator/operator123</small>
+        <p id="loginError" class="login-error"></p>
+      </form>
+    </div>
+  </div>
+
+  <div class="hero-bar">
+    <div>
+      <h1>National Wildlife Safety Operations Center</h1>
+      <p>Live surveillance, rapid alerts, and coordinated field response for conflict zones.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="emergency-contact" href="tel:+94112345678" aria-label="Call emergency response center">
+        Emergency: +94 11 234 5678
+      </a>
+      <span id="userRoleBadge" class="role-badge">Guest</span>
+      <button id="openLoginBtn" class="logout-btn">Login</button>
+      <button id="logoutBtn" class="logout-btn hidden">Logout</button>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>HEC Alert</h1>
+        <p>Conflict Monitoring</p>
+      </div>
+      <nav>
+        <a href="#dashboard" class="nav-link active">Dashboard</a>
+        <a href="#alerts" class="nav-link">Alerts</a>
+        <a href="#map-section" class="nav-link">Map</a>
+        <a href="#analytics" class="nav-link">Analytics</a>
+        <a href="#admin-panel" id="adminNav" class="nav-link admin-only hidden">Admin</a>
+        <a href="#settings" class="nav-link">Settings</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-header">
+        <div>
+          <h2>Human-Elephant Conflict Alert System</h2>
+          <p>Real-time notifications for elephant activity in residential areas</p>
+        </div>
+        <span id="connectionBadge" class="badge offline">Offline</span>
+      </header>
+
+      <section id="dashboard" class="section">
+        <h3>Dashboard</h3>
+        <div class="card-grid">
+          <article class="stat-card">
+            <p>Total Alerts Today</p>
+            <h4 id="totalAlertsCard">0</h4>
+          </article>
+          <article class="stat-card">
+            <p>High Risk Areas</p>
+            <h4 id="highRiskCard">0</h4>
+          </article>
+          <article class="stat-card">
+            <p>System Status</p>
+            <h4 id="systemStatusCard">Offline</h4>
+          </article>
+          <article class="stat-card">
+            <p>Active Monitoring Units</p>
+            <h4 id="monitoringUnitsCard">12</h4>
+          </article>
+        </div>
+      </section>
+
+      <section id="alerts" class="section">
+        <div class="section-header">
+          <h3>Alerts</h3>
+          <div class="controls">
+            <input id="searchInput" type="text" placeholder="Search message or location" />
+            <select id="locationFilter">
+              <option value="all">All locations</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="alertCards" class="alert-cards"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Message</th>
+                <th>Location</th>
+                <th>Timestamp</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="alertsTableBody">
+              <tr>
+                <td colspan="4" class="empty-row">Loading alerts...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="map-section" class="section">
+        <h3>Map View</h3>
+        <p class="subtle">Markers show latest known alert locations.</p>
+        <div id="map"></div>
+      </section>
+
+      <section id="analytics" class="section">
+        <h3>Analytics</h3>
+        <div class="analytics-grid">
+          <article class="panel-card">
+            <h4>Risk Distribution</h4>
+            <div id="riskBars" class="risk-bars"></div>
+          </article>
+          <article class="panel-card">
+            <h4>Recent Activity Feed</h4>
+            <ul id="activityFeed" class="activity-feed">
+              <li>No recent activity yet.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="admin-panel" class="section admin-only hidden">
+        <div class="section-header">
+          <h3>Admin Panel</h3>
+          <span class="subtle">Manage alert priorities and operations notes.</span>
+        </div>
+        <div class="admin-grid">
+          <article class="panel-card">
+            <h4>Create Manual Alert</h4>
+            <form id="manualAlertForm" class="admin-form">
+              <input id="manualMessage" type="text" placeholder="Alert message" required />
+              <input id="manualLocation" type="text" placeholder="Location" required />
+              <input id="manualTimestamp" type="text" placeholder="YYYY-MM-DD HH:mm" required />
+              <button type="submit">Add Alert</button>
+            </form>
+          </article>
+          <article class="panel-card">
+            <h4>Operations Notes</h4>
+            <textarea id="opsNotes" rows="8" placeholder="Write shift handover notes..."></textarea>
+            <button id="saveNotesBtn" class="secondary-btn">Save Notes</button>
+          </article>
+        </div>
+      </section>
+
+      <section id="settings" class="section">
+        <h3>Settings</h3>
+        <div class="settings-grid">
+          <label class="toggle-row">
+            <span>Dark mode</span>
+            <input type="checkbox" id="darkModeToggle" />
+          </label>
+          <label class="toggle-row">
+            <span>Enable popup notifications</span>
+            <input type="checkbox" id="popupToggle" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Enable alert sound</span>
+            <input type="checkbox" id="soundToggle" checked />
+          </label>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="script.js"></script>
+</body>
+</html>
